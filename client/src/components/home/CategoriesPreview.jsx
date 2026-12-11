@@ -1,7 +1,18 @@
 import CategoryCard from "./CategoryCard";
+import { getCategories } from "../../lib/api/categories";
 import { HOME_CATEGORIES } from "../../constants/categories";
 
-export default function CategoriesPreview() {
+export default async function CategoriesPreview() {
+  const categories = await getCategories();
+
+  function getCategoryIcon(slug) {
+    const matchedCategory = HOME_CATEGORIES.find(
+      (category) => category.slug === slug
+    );
+
+    return matchedCategory?.icon || "🍽️";
+  }
+
   return (
     <section className="bg-orange-50/40 py-20">
       <div className="mx-auto max-w-7xl px-6">
@@ -14,20 +25,20 @@ export default function CategoriesPreview() {
             Shop by Category
           </h2>
 
-          <p className="mx-auto mt-5 max-w-2xl leading-8 text-lg text-gray-600">
+          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-gray-600">
             Explore our homemade specialties prepared with love, tradition and
             fresh ingredients.
           </p>
         </div>
 
         <div className="mt-20 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {HOME_CATEGORIES.map((category) => (
+          {categories.map((category) => (
             <CategoryCard
-              key={category.id}
-              icon={category.icon}
-              title={category.title}
+              key={category._id}
+              icon={getCategoryIcon(category.slug)}
+              title={category.name}
               description={category.description}
-              href="/categories"
+              href={`/products?category=${category.slug}`}
             />
           ))}
         </div>
