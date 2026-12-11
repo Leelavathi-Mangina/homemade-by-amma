@@ -24,6 +24,7 @@ The administration system is designed to allow non-technical business owners to 
 | 3 | [Admin Cloudinary Image Upload](3.%20admin-cloudinary-image-upload.md) |
 | 4 | [Admin Product Image Delete and Replace](4.%20admin-product-image-delete-replace.md) |
 | 5 | [Admin Category Management and Activation](5.%20admin-category-management.md) |
+| 6 | [Admin Product Configuration and Availability](6.%20admin-product-configuration-and-availability.md) |
 
 ## Documentation Structure
 
@@ -44,3 +45,4 @@ Each implementation document describes the relevant:
 The documentation serves as a technical reference for future development, maintenance, testing and project understanding.
 
 Additional implementation documents will be added as the administration system evolves.
+
