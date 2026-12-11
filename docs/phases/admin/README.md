@@ -25,6 +25,7 @@ The administration system is designed to allow non-technical business owners to 
 | 4 | [Admin Product Image Delete and Replace](4.%20admin-product-image-delete-replace.md) |
 | 5 | [Admin Category Management and Activation](5.%20admin-category-management.md) |
 | 6 | [Admin Product Configuration and Availability](6.%20admin-product-configuration-and-availability.md) |
+| 7 | [Admin Large-order Handling](7.%20admin-large-order-handling.md) |
 
 ## Documentation Structure
 
