@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "../../../context/AuthContext";
 import {
-  getProducts,
+  getAdminProducts,
   updateProductAvailability,
   updateFeaturedStatus,
 } from "../../../lib/api/products";
@@ -37,7 +37,7 @@ export default function AdminProductsPage() {
 
     async function fetchProducts() {
       try {
-        const data = await getProducts();
+        const data = await getAdminProducts();
 
         setProducts(data);
       } catch (error) {

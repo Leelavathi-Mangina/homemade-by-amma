@@ -9,6 +9,7 @@ const {
   createProduct,
   updateProduct,
   getProducts,
+  getAdminProducts,
   getFeaturedProducts,
   getProductBySlug,
   updateFeaturedStatus,
@@ -70,6 +71,13 @@ router.patch(
   adminOnly,
   upload.single("image"),
   replaceProductImage
+);
+
+router.get(
+  "/admin/all",
+  protect,
+  adminOnly,
+  getAdminProducts
 );
 
 router.get("/:slug", getProductBySlug);

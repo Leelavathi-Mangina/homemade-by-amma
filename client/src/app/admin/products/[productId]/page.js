@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 
 import { useAuth } from "../../../../context/AuthContext";
 import {
-  getProducts,
+  getAdminProducts,
   updateProduct,
   uploadProductImage,
   deleteProductImage,
@@ -40,7 +40,9 @@ export default function AdminEditProductPage() {
     unit: "kg",
     approximatePiecesPerKg: "",
     minOrderQuantity: "",
+    quantityStep: "",
     estimatedDeliveryDays: "",
+    largeOrderThreshold: "",
     customizable: false,
     featured: false,
   });
@@ -62,7 +64,7 @@ export default function AdminEditProductPage() {
 
     async function fetchProduct() {
       try {
-        const products = await getProducts();
+        const products = await getAdminProducts();
 
         const foundProduct = products.find(
           (item) => item.productId === params.productId,
@@ -87,8 +89,10 @@ export default function AdminEditProductPage() {
           price: foundProduct.price ?? "",
           unit: foundProduct.unit || "kg",
           approximatePiecesPerKg: foundProduct.approximatePiecesPerKg ?? "",
-          minOrderQuantity: foundProduct.minOrderQuantity ?? "",
+          minOrderQuantity: foundProduct.minOrderQuantity ?? 1,
+          quantityStep: foundProduct.quantityStep ?? 0.5,
           estimatedDeliveryDays: foundProduct.estimatedDeliveryDays ?? "",
+          largeOrderThreshold: foundProduct.largeOrderThreshold ?? "",
           customizable: foundProduct.customizable ?? false,
           featured: foundProduct.featured ?? false,
         });
@@ -235,7 +239,9 @@ export default function AdminEditProductPage() {
           ? Number(formData.approximatePiecesPerKg)
           : undefined,
         minOrderQuantity: Number(formData.minOrderQuantity),
+        quantityStep: Number(formData.quantityStep),
         estimatedDeliveryDays: Number(formData.estimatedDeliveryDays),
+        largeOrderThreshold: Number(formData.largeOrderThreshold),
         customizable: formData.customizable,
         featured: formData.featured,
       });
@@ -439,12 +445,35 @@ export default function AdminEditProductPage() {
                 <input
                   type="number"
                   name="minOrderQuantity"
-                  min="1"
+                  min="0.25"
+                  step="0.25"
                   value={formData.minOrderQuantity}
                   onChange={handleChange}
                   required
                   className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-200"
                 />
+              </div>
+
+              <div>
+                <label className="mb-2 block font-semibold">
+                  Quantity Step
+                </label>
+
+                <input
+                  type="number"
+                  name="quantityStep"
+                  min="0.25"
+                  step="0.25"
+                  value={formData.quantityStep}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-200"
+                />
+
+                <p className="mt-2 text-sm text-gray-500">
+                  Amount added or reduced when the customer changes quantity.
+                  Example: 0.5 means 1 kg → 1.5 kg → 2 kg.
+                </p>
               </div>
 
               <div>
@@ -456,6 +485,7 @@ export default function AdminEditProductPage() {
                   type="number"
                   name="estimatedDeliveryDays"
                   min="1"
+                  step="1"
                   value={formData.estimatedDeliveryDays}
                   onChange={handleChange}
                   required
@@ -463,6 +493,28 @@ export default function AdminEditProductPage() {
                 />
               </div>
             </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block font-semibold">
+              Large Order Threshold
+            </label>
+
+            <input
+              type="number"
+              name="largeOrderThreshold"
+              min="1"
+              step="0.5"
+              value={formData.largeOrderThreshold}
+              onChange={handleChange}
+              required
+              className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-200"
+            />
+
+            <p className="mt-2 text-sm text-gray-500">
+              Orders at or above this quantity are treated as large orders.
+              Example: 20 kg.
+            </p>
           </div>
 
           {/* Product Options */}

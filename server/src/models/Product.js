@@ -80,13 +80,25 @@ const productSchema = new mongoose.Schema(
     minOrderQuantity: {
       type: Number,
       default: 1,
-      min: 1,
+      min: 0.25,
+    },
+
+    quantityStep: {
+      type: Number,
+      default: 0.5,
+      min: 0.25,
     },
 
     estimatedDeliveryDays: {
       type: Number,
       default: 3,
       min: 1,
+    },
+
+    largeOrderThreshold: {
+      type: Number,
+      min: 0.25,
+      default: 20,
     },
 
     images: [
@@ -101,7 +113,7 @@ const productSchema = new mongoose.Schema(
         },
       },
     ],
-    
+
     isAvailable: {
       type: Boolean,
       default: true,

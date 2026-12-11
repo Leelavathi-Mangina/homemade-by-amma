@@ -216,3 +216,21 @@ export async function replaceProductImage(
 
   return result.data;
 }
+
+export async function getAdminProducts() {
+  const response = await fetch(
+    `${API_BASE_URL}/products/admin/all`,
+    {
+      credentials: "include",
+      cache: "no-store",
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message);
+  }
+
+  return result.data;
+}
