@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "../../context/AuthContext";
@@ -13,9 +13,12 @@ export default function CartPage() {
 
   const { user, loading: authLoading } = useAuth();
 
+  const [quantityInputs, setQuantityInputs] = useState({});
+
   const {
     cart,
     loading: cartLoading,
+    error,
     updateCartItem,
     removeFromCart,
   } = useCart();
@@ -42,10 +45,44 @@ export default function CartPage() {
     return null;
   }
 
+  function roundQuantity(value) {
+    return Math.round(value * 100) / 100;
+  }
+
+  async function handleDirectQuantityUpdate(item) {
+    const typedValue = quantityInputs[item.product._id];
+
+    if (typedValue === undefined || typedValue === "") {
+      return;
+    }
+
+    const newQuantity = Number(typedValue);
+
+    const result = await updateCartItem(item.product._id, newQuantity);
+
+    if (result.success) {
+      setQuantityInputs((currentInputs) => {
+        const updatedInputs = {
+          ...currentInputs,
+        };
+
+        delete updatedInputs[item.product._id];
+
+        return updatedInputs;
+      });
+    }
+  }
+
   return (
     <section className="bg-orange-50 py-20">
       <div className="mx-auto max-w-7xl px-6">
         <h1 className="mb-8 text-4xl font-bold text-gray-900">My Cart</h1>
+
+        {error && (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-700">
+            <p className="font-medium">⚠️ {error}</p>
+          </div>
+        )}
 
         {!cart || cart.items.length === 0 ? (
           <div className="rounded-2xl bg-white p-12 text-center shadow">
@@ -94,30 +131,105 @@ export default function CartPage() {
 
                       <div className="mt-4 flex items-center gap-3">
                         <button
-                          className="h-8 w-8 rounded-lg border"
-                          onClick={() =>
-                            updateCartItem(
-                              item.product._id,
-                              Math.max(
-                                item.product.minOrderQuantity || 1,
-                                item.quantity - 1,
-                              ),
-                            )
+                          className="h-8 w-8 rounded-lg border disabled:cursor-not-allowed disabled:opacity-40"
+                          disabled={
+                            item.quantity <=
+                            (item.product.minOrderQuantity ?? 1)
                           }
+                          onClick={async () => {
+                            const minimumQuantity =
+                              item.product.minOrderQuantity ?? 1;
+
+                            const quantityStep =
+                              item.product.quantityStep ?? 0.5;
+
+                            const newQuantity = Math.max(
+                              minimumQuantity,
+                              roundQuantity(item.quantity - quantityStep),
+                            );
+
+                            const result = await updateCartItem(
+                              item.product._id,
+                              newQuantity,
+                            );
+
+                            if (result.success) {
+                              setQuantityInputs((currentInputs) => {
+                                const updatedInputs = {
+                                  ...currentInputs,
+                                };
+
+                                delete updatedInputs[item.product._id];
+
+                                return updatedInputs;
+                              });
+                            }
+                          }}
                         >
                           -
                         </button>
 
-                        <span className="font-semibold">{item.quantity}</span>
+                        <div className="flex items-center rounded-lg border border-gray-300 bg-white px-2">
+                          <input
+                            type="number"
+                            min={item.product.minOrderQuantity ?? 1}
+                            step={item.product.quantityStep ?? 0.5}
+                            value={
+                              quantityInputs[item.product._id] ?? item.quantity
+                            }
+                            onChange={(event) =>
+                              setQuantityInputs((currentInputs) => ({
+                                ...currentInputs,
+                                [item.product._id]: event.target.value,
+                              }))
+                            }
+                            className="w-16 py-1 text-center font-semibold outline-none"
+                          />
+
+                          <span className="text-sm text-gray-500">
+                            {item.product.unit}
+                          </span>
+                        </div>
 
                         <button
                           className="h-8 w-8 rounded-lg border"
-                          onClick={() =>
-                            updateCartItem(item.product._id, item.quantity + 1)
-                          }
+                          onClick={async () => {
+                            const quantityStep =
+                              item.product.quantityStep ?? 0.5;
+
+                            const newQuantity = roundQuantity(
+                              item.quantity + quantityStep,
+                            );
+
+                            const result = await updateCartItem(
+                              item.product._id,
+                              newQuantity,
+                            );
+
+                            if (result.success) {
+                              setQuantityInputs((currentInputs) => {
+                                const updatedInputs = {
+                                  ...currentInputs,
+                                };
+
+                                delete updatedInputs[item.product._id];
+
+                                return updatedInputs;
+                              });
+                            }
+                          }}
                         >
                           +
                         </button>
+                        {quantityInputs[item.product._id] !== undefined && (
+                          <button
+                            type="button"
+                            onClick={() => handleDirectQuantityUpdate(item)}
+                            className="rounded-lg bg-amber-800 px-3 py-2 text-sm font-semibold text-white transition hover:bg-amber-900"
+                          >
+                            Update
+                          </button>
+                        )}
                       </div>
 
                       <button

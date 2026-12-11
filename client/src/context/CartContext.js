@@ -21,6 +21,8 @@ export function CartProvider({ children }) {
 
   const [loading, setLoading] = useState(false);
 
+  const [error, setError] = useState("");
+
   async function loadCart() {
     if (!user) {
       setCart(null);
@@ -44,24 +46,87 @@ export function CartProvider({ children }) {
   }, [user]);
 
   async function addToCart(productId, quantity = 1) {
-    const updatedCart = await addToCartApi(productId, quantity);
-    setCart(updatedCart);
+    setError("");
+
+    try {
+      const updatedCart = await addToCartApi(productId, quantity);
+
+      setCart(updatedCart);
+
+      return {
+        success: true,
+      };
+    } catch (error) {
+      setError(error.message);
+
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
   }
 
   async function updateCartItem(productId, quantity) {
-    const updatedCart = await updateCartApi(productId, quantity);
+    setError("");
 
-    setCart(updatedCart);
+    try {
+      const updatedCart = await updateCartApi(productId, quantity);
+
+      setCart(updatedCart);
+
+      return {
+        success: true,
+      };
+    } catch (error) {
+      setError(error.message);
+
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
   }
 
   async function removeFromCart(productId) {
-    const updatedCart = await removeFromCartApi(productId);
-    setCart(updatedCart);
+    setError("");
+
+    try {
+      const updatedCart = await removeFromCartApi(productId);
+
+      setCart(updatedCart);
+
+      return {
+        success: true,
+      };
+    } catch (error) {
+      setError(error.message);
+
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
   }
 
   async function clearCart() {
-    const updatedCart = await clearCartApi();
-    setCart(updatedCart);
+    setError("");
+
+    try {
+      const updatedCart = await clearCartApi();
+
+      setCart(updatedCart);
+
+      return {
+        success: true,
+      };
+    } catch (error) {
+      setError(error.message);
+
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
   }
 
   return (
@@ -69,6 +134,7 @@ export function CartProvider({ children }) {
       value={{
         cart,
         loading,
+        error,
         loadCart,
         addToCart,
         updateCartItem,

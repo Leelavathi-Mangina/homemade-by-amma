@@ -23,7 +23,12 @@ export default function ProductDetails({ product }) {
     try {
       setAdding(true);
 
-      await addToCart(product._id, quantity);
+      const result = await addToCart(product._id, quantity);
+
+      if (!result.success) {
+        alert(result.message);
+        return;
+      }
 
       alert(`${quantity} ${product.unit} of ${product.name} added to cart.`);
     } catch (error) {
@@ -33,8 +38,14 @@ export default function ProductDetails({ product }) {
     }
   }
 
-  const [quantity, setQuantity] = useState(product.minOrderQuantity || 1);
+  const minimumQuantity = product.minOrderQuantity ?? 1;
+  const quantityStep = product.quantityStep ?? 0.5;
 
+  function roundQuantity(value) {
+    return Math.round(value * 100) / 100;
+  }
+
+  const [quantity, setQuantity] = useState(minimumQuantity);
   return (
     <section className="py-20">
       <div className="mx-auto max-w-7xl px-6">
@@ -111,33 +122,78 @@ export default function ProductDetails({ product }) {
             <div className="mt-10">
               <h2 className="mb-4 text-xl font-bold text-gray-900">Quantity</h2>
 
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() =>
-                    setQuantity((prev) =>
-                      Math.max(product.minOrderQuantity || 1, prev - 1),
+                    setQuantity((currentQuantity) =>
+                      Math.max(
+                        minimumQuantity,
+                        roundQuantity(currentQuantity - quantityStep),
+                      ),
                     )
                   }
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-300 text-xl font-bold hover:bg-gray-100"
+                  disabled={quantity <= minimumQuantity}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 text-xl font-bold hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   −
                 </button>
 
-                <span className="min-w-[40px] text-center text-xl font-bold">
-                  {quantity}
-                </span>
+                <div className="flex items-center rounded-xl border border-gray-300 bg-white px-3">
+                  <input
+                    type="number"
+                    min={minimumQuantity}
+                    step={quantityStep}
+                    value={quantity}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+
+                      if (!Number.isNaN(value)) {
+                        setQuantity(value);
+                      }
+                    }}
+                    className="w-20 py-2 text-center text-lg font-bold outline-none"
+                  />
+
+                  <span className="text-sm font-semibold text-gray-500">
+                    {product.unit}
+                  </span>
+                </div>
 
                 <button
-                  onClick={() => setQuantity((prev) => prev + 1)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-300 text-xl font-bold hover:bg-gray-100"
+                  type="button"
+                  onClick={() =>
+                    setQuantity((currentQuantity) =>
+                      roundQuantity(currentQuantity + quantityStep),
+                    )
+                  }
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 text-xl font-bold hover:bg-gray-100"
                 >
                   +
                 </button>
               </div>
 
-              <p className="mt-2 text-sm text-gray-500">
-                Minimum order: {product.minOrderQuantity} {product.unit}
-              </p>
+              <div className="mt-3 space-y-1 text-sm text-gray-500">
+                <p>
+                  Minimum order: {minimumQuantity} {product.unit}
+                </p>
+
+                <p>
+                  Quantity increments: {quantityStep} {product.unit}
+                </p>
+
+                {product.approximatePiecesPerKg && (
+                  <p>Approx. {product.approximatePiecesPerKg} pieces per kg</p>
+                )}
+              </div>
+
+              {product.approximatePiecesPerKg && quantity > 0 && (
+                <p className="mt-3 font-medium text-amber-700">
+                  Approx.{" "}
+                  {Math.round(product.approximatePiecesPerKg * quantity)} pieces
+                  for {quantity} {product.unit}
+                </p>
+              )}
             </div>
 
             {/* Add To Cart */}
