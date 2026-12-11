@@ -30,17 +30,19 @@ router.get(
 );
 
 router.get(
-  "/:orderId",
-  protect,
-  getOrderById
-);
-
-router.get(
   "/admin",
   protect,
   adminOnly,
   getAllOrders
 );
+
+
+router.get(
+  "/:orderId",
+  protect,
+  getOrderById
+);
+
 
 router.get(
   "/admin/:orderId",

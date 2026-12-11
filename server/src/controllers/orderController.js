@@ -12,17 +12,172 @@ const API_MESSAGES = require("../constants/apiMessages");
 const ORDER_STATUS = require("../constants/orderStatus");
 const PAYMENT_STATUS = require("../constants/paymentStatus");
 
+function validateProductQuantity(product, quantity) {
+  const minimumQuantity = product.minOrderQuantity ?? 1;
+  const quantityStep = product.quantityStep ?? 0.5;
+
+  if (
+    typeof quantity !== "number" ||
+    !Number.isFinite(quantity) ||
+    quantity <= 0
+  ) {
+    return "Quantity must be a valid positive number";
+  }
+
+  if (quantity < minimumQuantity) {
+    return `Minimum order quantity for ${product.name} is ${minimumQuantity} ${product.unit}`;
+  }
+
+  const stepsFromMinimum = (quantity - minimumQuantity) / quantityStep;
+
+  const followsStep =
+    Math.abs(stepsFromMinimum - Math.round(stepsFromMinimum)) < 1e-9;
+
+  if (!followsStep) {
+    return `Quantity for ${product.name} must increase in steps of ${quantityStep} ${product.unit}`;
+  }
+
+  return null;
+}
 
 const placeOrder = asyncHandler(async (req, res) => {
   const { deliveryAddress, phone, orderNotes, preferredDeliveryDate } =
     req.body;
 
+  if (
+    !deliveryAddress ||
+    !deliveryAddress.fullName?.trim() ||
+    !deliveryAddress.houseNo?.trim() ||
+    !deliveryAddress.street?.trim() ||
+    !deliveryAddress.villageOrCity?.trim() ||
+    !deliveryAddress.district?.trim() ||
+    !deliveryAddress.state?.trim() ||
+    !deliveryAddress.pincode?.trim()
+  ) {
+    return res
+      .status(400)
+      .json(
+        new ApiResponse(
+          false,
+          "Please provide all required delivery address details",
+        ),
+      );
+  }
+
+  if (!/^[6-9]\d{9}$/.test(phone?.trim() || "")) {
+    return res
+      .status(400)
+      .json(
+        new ApiResponse(false, "Please enter a valid 10-digit mobile number"),
+      );
+  }
+
+  if (!/^[1-9]\d{5}$/.test(deliveryAddress.pincode.trim())) {
+    return res
+      .status(400)
+      .json(new ApiResponse(false, "Please enter a valid 6-digit pincode"));
+  }
+
   const cart = await Cart.findOne({
     user: req.user._id,
-  }).populate("items.product");
+  }).populate({
+    path: "items.product",
+    populate: {
+      path: "category",
+    },
+  });
 
   if (!cart || cart.items.length === 0) {
     return res.status(400).json(new ApiResponse(false, "Cart is empty"));
+  }
+
+  for (const item of cart.items) {
+    if (!item.product) {
+      return res
+        .status(400)
+        .json(
+          new ApiResponse(
+            false,
+            "A product in your cart is no longer available",
+          ),
+        );
+    }
+
+    if (!item.product.isAvailable) {
+      return res
+        .status(400)
+        .json(
+          new ApiResponse(
+            false,
+            `${item.product.name} is currently unavailable`,
+          ),
+        );
+    }
+
+    const quantityError = validateProductQuantity(item.product, item.quantity);
+
+    if (quantityError) {
+      return res.status(400).json(new ApiResponse(false, quantityError));
+    }
+
+    if (!item.product.category) {
+      return res
+        .status(400)
+        .json(
+          new ApiResponse(
+            false,
+            `${item.product.name} does not have a valid category`,
+          ),
+        );
+    }
+
+    if (!item.product.category.isActive) {
+      return res
+        .status(400)
+        .json(
+          new ApiResponse(
+            false,
+            `${item.product.name} is currently unavailable because its category is inactive`,
+          ),
+        );
+    }
+  }
+
+  const maximumDeliveryDays = Math.max(
+    ...cart.items.map((item) => item.product.estimatedDeliveryDays ?? 3),
+  );
+
+  const earliestDeliveryDate = new Date();
+
+  earliestDeliveryDate.setHours(0, 0, 0, 0);
+
+  earliestDeliveryDate.setDate(
+    earliestDeliveryDate.getDate() + maximumDeliveryDays,
+  );
+
+  if (!preferredDeliveryDate) {
+    return res
+      .status(400)
+      .json(new ApiResponse(false, "Please select a preferred delivery date"));
+  }
+
+  const requestedDeliveryDate = new Date(`${preferredDeliveryDate}T00:00:00`);
+
+  if (Number.isNaN(requestedDeliveryDate.getTime())) {
+    return res
+      .status(400)
+      .json(new ApiResponse(false, "Please select a valid delivery date"));
+  }
+
+  if (requestedDeliveryDate < earliestDeliveryDate) {
+    return res
+      .status(400)
+      .json(
+        new ApiResponse(
+          false,
+          `Please select a delivery date at least ${maximumDeliveryDays} day(s) from today`,
+        ),
+      );
   }
 
   let totalAmount = 0;
@@ -30,12 +185,17 @@ const placeOrder = asyncHandler(async (req, res) => {
   const orderItems = cart.items.map((item) => {
     totalAmount += item.product.price * item.quantity;
 
+    const largeOrderThreshold = item.product.largeOrderThreshold ?? 20;
+
+    const isLargeOrder = item.quantity >= largeOrderThreshold;
+
     return {
       product: item.product._id,
       productName: item.product.name,
       unit: item.product.unit,
       quantity: item.quantity,
       price: item.product.price,
+      isLargeOrder,
     };
   });
 
@@ -91,9 +251,9 @@ const getOrderById = asyncHandler(async (req, res) => {
 
 const getAllOrders = asyncHandler(async (req, res) => {
   const orders = await Order.find()
-  .populate("user", "name email phone -_id")
-  .select("-_id -__v -items._id -items.product -updatedAt")
-  .sort({ createdAt: -1 });
+    .populate("user", "name email phone -_id")
+    .select("-_id -__v -items._id -items.product -updatedAt")
+    .sort({ createdAt: -1 });
 
   res
     .status(200)
@@ -108,27 +268,19 @@ const getSingleOrder = asyncHandler(async (req, res) => {
     .select("-_id -__v -items._id -items.product -updatedAt");
 
   if (!order) {
-    return res
-      .status(404)
-      .json(new ApiResponse(false, "Order not found"));
+    return res.status(404).json(new ApiResponse(false, "Order not found"));
   }
 
-  res.status(200).json(
-    new ApiResponse(
-      true,
-      "Order fetched successfully",
-      order
-    )
-  );
+  res
+    .status(200)
+    .json(new ApiResponse(true, "Order fetched successfully", order));
 });
 
 const updateOrderStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
 
   if (!Object.values(ORDER_STATUS).includes(status)) {
-    return res
-      .status(400)
-      .json(new ApiResponse(false, "Invalid order status"));
+    return res.status(400).json(new ApiResponse(false, "Invalid order status"));
   }
 
   const order = await Order.findOne({
@@ -136,9 +288,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
   });
 
   if (!order) {
-    return res
-      .status(404)
-      .json(new ApiResponse(false, "Order not found"));
+    return res.status(404).json(new ApiResponse(false, "Order not found"));
   }
 
   if (!isValidOrderTransition(order.status, status)) {
@@ -147,8 +297,8 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       .json(
         new ApiResponse(
           false,
-          `Cannot change status from ${order.status} to ${status}`
-        )
+          `Cannot change status from ${order.status} to ${status}`,
+        ),
       );
   }
 
@@ -157,14 +307,10 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
   await order.save();
 
   res.status(200).json(
-    new ApiResponse(
-      true,
-      "Order status updated successfully",
-      {
-        orderId: order.orderId,
-        status: order.status,
-      }
-    )
+    new ApiResponse(true, "Order status updated successfully", {
+      orderId: order.orderId,
+      status: order.status,
+    }),
   );
 });
 
@@ -182,23 +328,18 @@ const updatePaymentStatus = asyncHandler(async (req, res) => {
   });
 
   if (!order) {
-    return res
-      .status(404)
-      .json(new ApiResponse(false, "Order not found"));
+    return res.status(404).json(new ApiResponse(false, "Order not found"));
   }
 
-  if (
-    !isValidPaymentTransition(
-      order.paymentStatus,
-      paymentStatus
-    )
-  ) {
-    return res.status(400).json(
-      new ApiResponse(
-        false,
-        `Cannot change payment status from ${order.paymentStatus} to ${paymentStatus}`
-      )
-    );
+  if (!isValidPaymentTransition(order.paymentStatus, paymentStatus)) {
+    return res
+      .status(400)
+      .json(
+        new ApiResponse(
+          false,
+          `Cannot change payment status from ${order.paymentStatus} to ${paymentStatus}`,
+        ),
+      );
   }
 
   order.paymentStatus = paymentStatus;
@@ -206,14 +347,10 @@ const updatePaymentStatus = asyncHandler(async (req, res) => {
   await order.save();
 
   res.status(200).json(
-    new ApiResponse(
-      true,
-      "Payment status updated successfully",
-      {
-        orderId: order.orderId,
-        paymentStatus: order.paymentStatus,
-      }
-    )
+    new ApiResponse(true, "Payment status updated successfully", {
+      orderId: order.orderId,
+      paymentStatus: order.paymentStatus,
+    }),
   );
 });
 
@@ -226,5 +363,3 @@ module.exports = {
   updateOrderStatus,
   updatePaymentStatus,
 };
-
-  

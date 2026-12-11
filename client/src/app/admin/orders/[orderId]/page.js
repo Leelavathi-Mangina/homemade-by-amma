@@ -212,6 +212,12 @@ export default function AdminOrderDetailsPage() {
                       <p className="text-sm text-gray-500">
                         Quantity: {item.quantity} {item.unit}
                       </p>
+
+                      {item.isLargeOrder === true && (
+                        <span className="mt-2 inline-flex rounded-full bg-orange-100 px-3 py-1 text-sm font-semibold text-orange-800">
+                          Large Order
+                        </span>
+                      )}
                     </div>
 
                     <p className="font-semibold text-amber-700">

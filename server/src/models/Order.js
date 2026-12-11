@@ -41,7 +41,7 @@ const orderSchema = new mongoose.Schema(
         quantity: {
           type: Number,
           required: true,
-          min: 1,
+          min: 0.25,
         },
 
         price: {
@@ -49,6 +49,12 @@ const orderSchema = new mongoose.Schema(
           required: true,
           min: 1,
         },
+
+        isLargeOrder: {
+          type: Boolean,
+          default: false,
+        },
+        
       },
     ],
 
@@ -99,6 +105,7 @@ const orderSchema = new mongoose.Schema(
         type: String,
         required: true,
         trim: true,
+        match: [/^[1-9][0-9]{5}$/, "Please enter a valid 6-digit pincode"],
       },
 
       landmark: {
@@ -112,6 +119,7 @@ const orderSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      match: [/^[6-9]\d{9}$/, "Please enter a valid 10-digit phone number"],
     },
 
     orderNotes: {
@@ -122,6 +130,7 @@ const orderSchema = new mongoose.Schema(
 
     preferredDeliveryDate: {
       type: Date,
+      required: true,
     },
 
     status: {

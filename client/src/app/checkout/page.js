@@ -60,7 +60,41 @@ export default function CheckoutPage() {
     }));
   }
 
-  async function handlePlaceOrder() {
+  function getMinimumDeliveryDate() {
+    if (!cart || cart.items.length === 0) {
+      return "";
+    }
+
+    const maximumDeliveryDays = Math.max(
+      ...cart.items.map((item) => item.product.estimatedDeliveryDays ?? 3),
+    );
+
+    const minimumDate = new Date();
+
+    minimumDate.setHours(0, 0, 0, 0);
+
+    minimumDate.setDate(minimumDate.getDate() + maximumDeliveryDays);
+
+    const year = minimumDate.getFullYear();
+    const month = String(minimumDate.getMonth() + 1).padStart(2, "0");
+    const day = String(minimumDate.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  }
+
+  function getMaximumDeliveryDays() {
+    if (!cart || cart.items.length === 0) {
+      return 0;
+    }
+
+    return Math.max(
+      ...cart.items.map((item) => item.product.estimatedDeliveryDays ?? 3),
+    );
+  }
+
+  async function handlePlaceOrder(event) {
+    event.preventDefault();
+
     try {
       setPlacingOrder(true);
 
@@ -123,22 +157,32 @@ export default function CheckoutPage() {
             <div className="rounded-2xl bg-white p-6 shadow">
               <h2 className="mb-6 text-2xl font-bold">Delivery Details</h2>
 
-              <div className="grid gap-5">
+              <form
+                id="checkout-form"
+                onSubmit={handlePlaceOrder}
+                className="grid gap-5"
+              >
                 <input
                   type="text"
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleChange}
                   placeholder="Full Name"
+                  required
                   className="rounded-xl border p-3"
                 />
 
                 <input
-                  type="text"
+                  type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="Phone Number"
+                  placeholder="10-digit Mobile Number"
+                  required
+                  pattern="[6-9][0-9]{9}"
+                  maxLength={10}
+                  inputMode="numeric"
+                  title="Please enter a valid 10-digit mobile number"
                   className="rounded-xl border p-3"
                 />
 
@@ -149,6 +193,7 @@ export default function CheckoutPage() {
                     value={formData.houseNo}
                     onChange={handleChange}
                     placeholder="House No."
+                    required
                     className="rounded-xl border p-3"
                   />
 
@@ -158,6 +203,7 @@ export default function CheckoutPage() {
                     value={formData.street}
                     onChange={handleChange}
                     placeholder="Street"
+                    required
                     className="rounded-xl border p-3"
                   />
                 </div>
@@ -169,6 +215,7 @@ export default function CheckoutPage() {
                     value={formData.villageOrCity}
                     onChange={handleChange}
                     placeholder="Village / City"
+                    required
                     className="rounded-xl border p-3"
                   />
 
@@ -178,6 +225,7 @@ export default function CheckoutPage() {
                     value={formData.district}
                     onChange={handleChange}
                     placeholder="District"
+                    required
                     className="rounded-xl border p-3"
                   />
                 </div>
@@ -189,6 +237,7 @@ export default function CheckoutPage() {
                     value={formData.state}
                     onChange={handleChange}
                     placeholder="State"
+                    required
                     className="rounded-xl border p-3"
                   />
 
@@ -197,7 +246,12 @@ export default function CheckoutPage() {
                     name="pincode"
                     value={formData.pincode}
                     onChange={handleChange}
-                    placeholder="Pincode"
+                    placeholder="6-digit Pincode"
+                    required
+                    pattern="[1-9][0-9]{5}"
+                    maxLength={6}
+                    inputMode="numeric"
+                    title="Please enter a valid 6-digit pincode"
                     className="rounded-xl border p-3"
                   />
                 </div>
@@ -211,13 +265,27 @@ export default function CheckoutPage() {
                   className="rounded-xl border p-3"
                 />
 
-                <input
-                  type="date"
-                  name="deliveryDate"
-                  value={formData.deliveryDate}
-                  onChange={handleChange}
-                  className="rounded-xl border p-3"
-                />
+                <div>
+                  <label className="mb-2 block font-semibold text-gray-700">
+                    Preferred Delivery Date
+                  </label>
+
+                  <input
+                    type="date"
+                    name="deliveryDate"
+                    value={formData.deliveryDate}
+                    onChange={handleChange}
+                    min={getMinimumDeliveryDate()}
+                    required
+                    className="w-full rounded-xl border p-3"
+                  />
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    This order requires at least {getMaximumDeliveryDays()}{" "}
+                    day(s) for preparation. Earliest available date:{" "}
+                    {getMinimumDeliveryDate()}.
+                  </p>
+                </div>
 
                 <textarea
                   name="specialInstructions"
@@ -227,7 +295,7 @@ export default function CheckoutPage() {
                   rows={4}
                   className="rounded-xl border p-3"
                 />
-              </div>
+              </form>
             </div>
           </div>
 
@@ -254,7 +322,8 @@ export default function CheckoutPage() {
             </div>
 
             <button
-              onClick={handlePlaceOrder}
+              type="submit"
+              form="checkout-form"
               disabled={placingOrder}
               className="mt-8 w-full rounded-xl bg-amber-800 py-3 font-semibold text-white transition hover:bg-amber-900 disabled:opacity-60"
             >
