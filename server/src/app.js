@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const categoryRoutes = require("./routes/categoryRoutes");
@@ -21,6 +21,20 @@ app.use(
     origin: "http://localhost:3000",
     credentials: true,
   }),
+);
+
+const { handleRazorpayWebhook } = require(
+  "./controllers/webhookController"
+);
+
+app.post(
+  "/api/payments/webhook",
+  express.raw({
+    type: "application/json",
+    limit: "100kb",
+    inflate: false,
+  }),
+  handleRazorpayWebhook
 );
 
 app.use(express.json());
@@ -54,3 +68,4 @@ app.use(notFound);
 app.use(errorHandler);
 
 module.exports = app;
+

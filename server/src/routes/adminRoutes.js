@@ -22,7 +22,26 @@ const {
   updateProductAvailability,
 } = require("../controllers/productController");
 
+const {
+  cancelAndRefund,
+  refreshRefundStatus,
+} = require("../controllers/refundController");
+
 const router = express.Router();
+
+router.post(
+  "/orders/:orderId/cancel-and-refund",
+  protect,
+  adminOnly,
+  cancelAndRefund
+);
+
+router.post(
+  "/orders/:orderId/refund-status",
+  protect,
+  adminOnly,
+  refreshRefundStatus
+);
 
 router.get(
   "/dashboard",

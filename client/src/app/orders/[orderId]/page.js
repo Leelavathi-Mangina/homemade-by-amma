@@ -7,6 +7,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { getOrderById } from "../../../lib/api/order";
 
 import OrderSummary from "../../../components/orders/OrderSummary";
+import OrderPayment from "../../../components/orders/OrderPayment";
 import OrderItems from "../../../components/orders/OrderItems";
 import OrderTimeline from "../../../components/orders/OrderTimeline";
 
@@ -44,6 +45,12 @@ export default function OrderDetailsPage() {
     }
   }, [loading, user, router, params]);
 
+  async function refreshOrder() {
+    const data = await getOrderById(params.orderId);
+    setOrder(data);
+    return data;
+  }
+
   if (loading || pageLoading) {
     return (
       <section className="py-20">
@@ -69,6 +76,11 @@ export default function OrderDetailsPage() {
           </div>
           <div className="space-y-6">
             <OrderTimeline currentStatus={order.status} />
+
+            <OrderPayment
+              order={order}
+              onRefresh={refreshOrder}
+            />
 
             <OrderSummary order={order} />
           </div>

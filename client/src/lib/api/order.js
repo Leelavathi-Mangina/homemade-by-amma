@@ -41,6 +41,7 @@ export async function getOrderById(orderId) {
     `${API_BASE_URL}/orders/${orderId}`,
     {
       credentials: "include",
+      cache: "no-store",
     }
   );
 

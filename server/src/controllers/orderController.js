@@ -1,4 +1,5 @@
 const Order = require("../models/Order");
+const getPaymentEligibility = require("../utils/paymentEligibility");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 
@@ -6,7 +7,7 @@ const ApiResponse = require("../utils/ApiResponse");
 const asyncHandler = require("../utils/asyncHandler");
 const generateOrderId = require("../utils/generateOrderId");
 const isValidOrderTransition = require("../utils/orderStatusValidator");
-const isValidPaymentTransition = require("../utils/paymentStatusValidator");
+const PAYMENT_CREATION_STATUS = require("../constants/paymentCreationStatus");
 
 const API_MESSAGES = require("../constants/apiMessages");
 const ORDER_STATUS = require("../constants/orderStatus");
@@ -238,15 +239,41 @@ const getOrderById = asyncHandler(async (req, res) => {
   const order = await Order.findOne({
     orderId,
     user: req.user._id,
-  }).select("-_id -__v -items._id");
+  }).select("-_id -__v -items._id -razorpaySignature -paymentCreationOperationId -refundOperationId -refundRequestedBy -refundReason");
 
   if (!order) {
     return res.status(404).json(new ApiResponse(false, "Order not found"));
   }
 
-  res
-    .status(200)
-    .json(new ApiResponse(true, "Order fetched successfully", order));
+  let paymentEligibility = getPaymentEligibility(order);
+
+  const validCreationState =
+    (
+      order.paymentCreationStatus === PAYMENT_CREATION_STATUS.IDLE &&
+      !order.razorpayOrderId
+    ) ||
+    (
+      order.paymentCreationStatus === PAYMENT_CREATION_STATUS.CREATED &&
+      Boolean(order.razorpayOrderId)
+    );
+
+  if (
+    paymentEligibility.canPay &&
+    (!validCreationState || order.paymentVerifiedAt != null)
+  ) {
+    paymentEligibility = {
+      canPay: false,
+      paymentUnavailableReason:
+        "Payment requires review. Please contact support.",
+    };
+  }
+
+  res.status(200).json(
+    new ApiResponse(true, "Order fetched successfully", {
+      ...order.toObject(),
+      paymentEligibility,
+    })
+  );
 });
 
 const getAllOrders = asyncHandler(async (req, res) => {
@@ -277,10 +304,12 @@ const getSingleOrder = asyncHandler(async (req, res) => {
 });
 
 const updateOrderStatus = asyncHandler(async (req, res) => {
-  const { status } = req.body;
+  const { status } = req.body || {};
 
   if (!Object.values(ORDER_STATUS).includes(status)) {
-    return res.status(400).json(new ApiResponse(false, "Invalid order status"));
+    return res.status(400).json(
+      new ApiResponse(false, "Invalid order status")
+    );
   }
 
   const order = await Order.findOne({
@@ -288,71 +317,133 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
   });
 
   if (!order) {
-    return res.status(404).json(new ApiResponse(false, "Order not found"));
+    return res.status(404).json(
+      new ApiResponse(false, "Order not found")
+    );
   }
 
   if (!isValidOrderTransition(order.status, status)) {
-    return res
-      .status(400)
-      .json(
-        new ApiResponse(
-          false,
-          `Cannot change status from ${order.status} to ${status}`,
-        ),
-      );
+    return res.status(400).json(
+      new ApiResponse(
+        false,
+        `Cannot change status from ${order.status} to ${status}`
+      )
+    );
   }
 
-  order.status = status;
+  const hasLargeOrder = order.items.some(
+    (item) => item.isLargeOrder === true
+  );
 
-  await order.save();
+  const verifiedPaid =
+    (order.refundStatus ?? "idle") === "idle" &&
+    order.paymentVerifiedAt instanceof Date &&
+    Number.isFinite(order.paymentVerifiedAt.getTime()) &&
+    order.paymentStatus === PAYMENT_STATUS.PAID &&
+    order.paymentCreationStatus === PAYMENT_CREATION_STATUS.CREATED &&
+    /^order_[a-zA-Z0-9]+$/.test(order.razorpayOrderId || "") &&
+    /^pay_[a-zA-Z0-9]+$/.test(order.razorpayPaymentId || "");
 
-  res.status(200).json(
-    new ApiResponse(true, "Order status updated successfully", {
-      orderId: order.orderId,
+  const requiresPayment =
+    [
+      ORDER_STATUS.PREPARING,
+      ORDER_STATUS.READY,
+      ORDER_STATUS.OUT_FOR_DELIVERY,
+      ORDER_STATUS.DELIVERED,
+    ].includes(status) ||
+    (
+      status === ORDER_STATUS.CONFIRMED &&
+      !hasLargeOrder
+    );
+
+  if (requiresPayment && !verifiedPaid) {
+    return res.status(409).json(
+      new ApiResponse(false, "Verified payment is required")
+    );
+  }
+
+  const safeUnpaidOrder =
+    (order.refundStatus ?? "idle") === "idle" &&
+    [
+      PAYMENT_STATUS.PENDING,
+      PAYMENT_STATUS.FAILED,
+    ].includes(order.paymentStatus) &&
+    order.paymentCreationStatus === PAYMENT_CREATION_STATUS.IDLE &&
+    order.razorpayOrderId === "" &&
+    order.razorpayPaymentId === "" &&
+    order.paymentVerifiedAt == null;
+
+  if (
+    status === ORDER_STATUS.CONFIRMED &&
+    hasLargeOrder &&
+    !verifiedPaid &&
+    !safeUnpaidOrder
+  ) {
+    return res.status(409).json(
+      new ApiResponse(false, "Payment requires reconciliation")
+    );
+  }
+
+  if (
+    status === ORDER_STATUS.CANCELLED &&
+    !safeUnpaidOrder
+  ) {
+    return res.status(409).json(
+      new ApiResponse(
+        false,
+        "Payment must be resolved before cancellation"
+      )
+    );
+  }
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
       status: order.status,
-    }),
+      paymentStatus: order.paymentStatus,
+      paymentVerifiedAt: order.paymentVerifiedAt ?? null,
+      refundStatus: (order.refundStatus ?? "idle") === "idle" ? { $in: ["idle", null] } : order.refundStatus,
+      paymentCreationStatus: order.paymentCreationStatus,
+      razorpayOrderId: order.razorpayOrderId,
+      razorpayPaymentId: order.razorpayPaymentId,
+      totalAmount: order.totalAmount,
+    },
+    {
+      $set: { status },
+    },
+    {
+      new: true,
+      runValidators: true,
+      writeConcern: { w: "majority" },
+    }
+  );
+
+  if (!updatedOrder) {
+    return res.status(409).json(
+      new ApiResponse(
+        false,
+        "Order state changed. Refresh and try again."
+      )
+    );
+  }
+
+  return res.status(200).json(
+    new ApiResponse(true, "Order status updated successfully", {
+      orderId: updatedOrder.orderId,
+      status: updatedOrder.status,
+    })
   );
 });
 
 const updatePaymentStatus = asyncHandler(async (req, res) => {
-  const { paymentStatus } = req.body;
-
-  if (!Object.values(PAYMENT_STATUS).includes(paymentStatus)) {
-    return res
-      .status(400)
-      .json(new ApiResponse(false, "Invalid payment status"));
-  }
-
-  const order = await Order.findOne({
-    orderId: req.params.orderId,
-  });
-
-  if (!order) {
-    return res.status(404).json(new ApiResponse(false, "Order not found"));
-  }
-
-  if (!isValidPaymentTransition(order.paymentStatus, paymentStatus)) {
-    return res
-      .status(400)
-      .json(
-        new ApiResponse(
-          false,
-          `Cannot change payment status from ${order.paymentStatus} to ${paymentStatus}`,
-        ),
-      );
-  }
-
-  order.paymentStatus = paymentStatus;
-
-  await order.save();
-
-  res.status(200).json(
-    new ApiResponse(true, "Payment status updated successfully", {
-      orderId: order.orderId,
-      paymentStatus: order.paymentStatus,
-    }),
+  return res.status(403).json(
+    new ApiResponse(
+      false,
+      "Manual payment status updates are disabled"
+    )
   );
 });
+
 
 module.exports = {
   placeOrder,
@@ -363,3 +454,4 @@ module.exports = {
   updateOrderStatus,
   updatePaymentStatus,
 };
+

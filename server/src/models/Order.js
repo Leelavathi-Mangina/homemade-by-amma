@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const ORDER_STATUS = require("../constants/orderStatus");
 const PAYMENT_STATUS = require("../constants/paymentStatus");
+const REFUND_STATUS = require("../constants/refundStatus");
+const PAYMENT_CREATION_STATUS = require("../constants/paymentCreationStatus");
 
 const orderSchema = new mongoose.Schema(
   {
@@ -54,7 +56,6 @@ const orderSchema = new mongoose.Schema(
           type: Boolean,
           default: false,
         },
-        
       },
     ],
 
@@ -145,6 +146,27 @@ const orderSchema = new mongoose.Schema(
       default: PAYMENT_STATUS.PENDING,
     },
 
+    paymentVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+
+    paymentCreationStatus: {
+      type: String,
+      enum: Object.values(PAYMENT_CREATION_STATUS),
+      default: PAYMENT_CREATION_STATUS.IDLE,
+    },
+
+    paymentCreationOperationId: {
+      type: String,
+      default: "",
+    },
+
+    paymentCreationStartedAt: {
+      type: Date,
+      default: null,
+    },
+
     razorpayOrderId: {
       type: String,
       default: "",
@@ -159,6 +181,54 @@ const orderSchema = new mongoose.Schema(
       default: "",
     },
 
+    refundStatus: {
+      type: String,
+      enum: Object.values(REFUND_STATUS),
+      default: REFUND_STATUS.IDLE,
+    },
+
+    refundOperationId: {
+      type: String,
+      default: "",
+    },
+
+    razorpayRefundId: {
+      type: String,
+      default: "",
+    },
+
+    refundAmountInPaise: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    refundReason: {
+      type: String,
+      default: "",
+    },
+
+    refundPreviousOrderStatus: {
+      type: String,
+      default: "",
+    },
+
+    refundRequestedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    refundRequestedAt: {
+      type: Date,
+      default: null,
+    },
+
+    refundProcessedAt: {
+      type: Date,
+      default: null,
+    },
+
     razorpaySignature: {
       type: String,
       default: "",
@@ -169,4 +239,47 @@ const orderSchema = new mongoose.Schema(
   },
 );
 
+orderSchema.index(
+  { razorpayOrderId: 1 },
+  {
+    name: "unique_razorpay_order_id",
+    unique: true,
+    partialFilterExpression: {
+      razorpayOrderId: {
+        $type: "string",
+        $gt: "",
+      },
+    },
+  }
+);
+
+orderSchema.index(
+  { razorpayPaymentId: 1 },
+  {
+    name: "unique_razorpay_payment_id",
+    unique: true,
+    partialFilterExpression: {
+      razorpayPaymentId: {
+        $type: "string",
+        $gt: "",
+      },
+    },
+  }
+);
+
+orderSchema.index(
+  { razorpayRefundId: 1 },
+  {
+    name: "unique_razorpay_refund_id",
+    unique: true,
+    partialFilterExpression: {
+      razorpayRefundId: {
+        $type: "string",
+        $gt: "",
+      },
+    },
+  }
+);
+
 module.exports = mongoose.model("Order", orderSchema);
+

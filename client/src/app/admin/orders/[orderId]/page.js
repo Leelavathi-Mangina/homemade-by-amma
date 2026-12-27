@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import { useAuth } from "../../../../context/AuthContext";
-import {
-  updateOrderStatus,
-  updatePaymentStatus,
-} from "../../../../lib/api/order";
+import { updateOrderStatus } from "../../../../lib/api/order";
+import { getAdminOrder } from "../../../../lib/api/refund";
+import AdminRefundPanel, {
+  hasVerifiedPayment,
+} from "../../../../components/admin/orders/AdminRefundPanel";
 
 const ORDER_STATUS_TRANSITIONS = {
   Pending: ["Confirmed", "Cancelled"],
@@ -25,12 +26,36 @@ const ORDER_STATUS_TRANSITIONS = {
   Cancelled: [],
 };
 
-const PAYMENT_STATUS_TRANSITIONS = {
-  Pending: ["Paid", "Failed"],
-  Paid: ["Refunded"],
-  Failed: [],
-  Refunded: [],
-};
+function getAvailableStatuses(order) {
+  const refundIdle = (order.refundStatus ?? "idle") === "idle";
+
+  const paid = refundIdle && hasVerifiedPayment(order);
+
+  const safeUnpaid =
+    refundIdle &&
+    ["Pending", "Failed"].includes(order.paymentStatus) &&
+    order.paymentCreationStatus === "idle" &&
+    order.razorpayOrderId === "" &&
+    order.razorpayPaymentId === "" &&
+    !order.paymentVerifiedAt;
+
+  const largeOrder = order.items.some(
+    item => item.isLargeOrder === true
+  );
+
+  return (ORDER_STATUS_TRANSITIONS[order.status] || [])
+    .filter(status => {
+      if (status === "Cancelled") return safeUnpaid;
+
+      if (status === "Confirmed") {
+        return largeOrder
+          ? paid || safeUnpaid
+          : paid;
+      }
+
+      return paid;
+    });
+}
 
 export default function AdminOrderDetailsPage() {
   const router = useRouter();
@@ -59,21 +84,8 @@ export default function AdminOrderDetailsPage() {
 
     async function fetchOrder() {
       try {
-        const response = await fetch(
-          `http://localhost:5000/api/admin/orders/${params.orderId}`,
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.message);
-        }
-
-        setOrder(result.data);
+        const data = await getAdminOrder(params.orderId);
+        setOrder(data);
       } catch (error) {
         alert(error.message);
       } finally {
@@ -109,30 +121,10 @@ export default function AdminOrderDetailsPage() {
     }
   }
 
-  async function handlePaymentStatusChange(event) {
-    const newPaymentStatus = event.target.value;
-
-    if (newPaymentStatus === order.paymentStatus) {
-      return;
-    }
-
-    try {
-      setUpdatingStatus(true);
-
-      const updatedOrder = await updatePaymentStatus(
-        order.orderId,
-        newPaymentStatus,
-      );
-
-      setOrder((currentOrder) => ({
-        ...currentOrder,
-        paymentStatus: updatedOrder.paymentStatus,
-      }));
-    } catch (error) {
-      alert(error.message);
-    } finally {
-      setUpdatingStatus(false);
-    }
+  async function refreshOrder() {
+    const data = await getAdminOrder(params.orderId);
+    setOrder(data);
+    return data;
   }
 
   if (loading || pageLoading) {
@@ -164,6 +156,8 @@ export default function AdminOrderDetailsPage() {
     : "Not Selected";
 
   const orderDate = new Date(order.createdAt).toLocaleDateString();
+
+  const availableStatuses = getAvailableStatuses(order);
 
   return (
     <section className="bg-orange-50 py-20">
@@ -298,13 +292,13 @@ export default function AdminOrderDetailsPage() {
                     onChange={handleOrderStatusChange}
                     disabled={
                       updatingStatus ||
-                      ORDER_STATUS_TRANSITIONS[order.status]?.length === 0
+                      availableStatuses.length === 0
                     }
                     className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-200 disabled:cursor-not-allowed disabled:bg-gray-100"
                   >
                     <option value={order.status}>{order.status}</option>
 
-                    {ORDER_STATUS_TRANSITIONS[order.status]?.map((status) => (
+                    {availableStatuses.map((status) => (
                       <option key={status} value={status}>
                         {status}
                       </option>
@@ -318,38 +312,13 @@ export default function AdminOrderDetailsPage() {
                   )}
                 </div>
 
-                <div>
-                  <p className="font-semibold">Payment Status</p>
-
-                  <select
-                    value={order.paymentStatus}
-                    onChange={handlePaymentStatusChange}
-                    disabled={
-                      updatingStatus ||
-                      PAYMENT_STATUS_TRANSITIONS[order.paymentStatus]
-                        ?.length === 0
-                    }
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-200 disabled:cursor-not-allowed disabled:bg-gray-100"
-                  >
-                    <option value={order.paymentStatus}>
-                      {order.paymentStatus}
-                    </option>
-
-                    {PAYMENT_STATUS_TRANSITIONS[order.paymentStatus]?.map(
-                      (status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ),
-                    )}
-                  </select>
-
-                  {updatingStatus && (
-                    <p className="mt-2 text-sm text-gray-500">
-                      Updating payment status...
-                    </p>
-                  )}
-                </div>
+                <AdminRefundPanel
+                  key={order.orderId}
+                  order={order}
+                  onRefresh={refreshOrder}
+                  disabled={updatingStatus}
+                  onBusyChange={setUpdatingStatus}
+                />
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "../../context/AuthContext";
@@ -16,6 +16,8 @@ export default function CheckoutPage() {
   const { cart, loading: cartLoading, loadCart } = useCart();
 
   const [placingOrder, setPlacingOrder] = useState(false);
+  const submittedRef = useRef(false);
+  const placedOrderRef = useRef(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -38,7 +40,7 @@ export default function CheckoutPage() {
   }, [authLoading, user, router]);
 
   useEffect(() => {
-    if (!cartLoading && (!cart || cart.items.length === 0)) {
+    if (!placedOrderRef.current && !cartLoading && (!cart || cart.items.length === 0)) {
       router.push("/cart");
     }
   }, [cartLoading, cart, router]);
@@ -95,6 +97,9 @@ export default function CheckoutPage() {
   async function handlePlaceOrder(event) {
     event.preventDefault();
 
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+
     try {
       setPlacingOrder(true);
 
@@ -116,15 +121,22 @@ export default function CheckoutPage() {
 
       const order = await placeOrder(orderData);
 
-      await loadCart();
+      placedOrderRef.current = true;
 
-      alert(`Order placed successfully!\nOrder ID: ${order.orderId}`);
+      try {
+        await loadCart();
+      } catch {
+        console.warn("Cart refresh failed after order placement");
+      }
 
-      router.push("/orders");
+      router.replace(`/orders/${encodeURIComponent(order.orderId)}`);
     } catch (error) {
       alert(error.message);
     } finally {
-      setPlacingOrder(false);
+      if (!placedOrderRef.current) {
+        submittedRef.current = false;
+        setPlacingOrder(false);
+      }
     }
   }
 
