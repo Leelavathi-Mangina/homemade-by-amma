@@ -44,7 +44,9 @@ export default function ProfilePage() {
           </h1>
 
           <p className="mt-3 text-lg text-gray-600">
-            Manage your account information and customer activities.
+            {user.role === "admin"
+              ? "Manage your account and business operations."
+              : "Manage your account information and customer activities."}
           </p>
         </div>
 

@@ -1,44 +1,32 @@
+import { Package, Tags, ClipboardList } from "lucide-react";
 import DashboardCard from "./DashboardCard";
 
 export default function DashboardGrid() {
   const cards = [
     {
+      title: "Orders",
+      description: "Manage orders, preparation and refunds.",
+      icon: <ClipboardList className="text-amber-700" size={36} />,
+      href: "/admin/orders",
+    },
+    {
       title: "Products",
-      description:
-        "Add, update and manage homemade products.",
-      icon: "📦",
+      description: "Add, update and manage homemade products.",
+      icon: <Package className="text-amber-700" size={36} />,
       href: "/admin/products",
     },
     {
       title: "Categories",
-      description:
-        "Manage sweets, pickles and snacks.",
-      icon: "📂",
+      description: "Manage product categories and availability.",
+      icon: <Tags className="text-amber-700" size={36} />,
       href: "/admin/categories",
-    },
-    {
-      title: "Orders",
-      description:
-        "View and update customer orders.",
-      icon: "🛒",
-      href: "/admin/orders",
-    },
-    {
-      title: "Customers",
-      description:
-        "View registered customers.",
-      icon: "👥",
-      href: "/admin/customers",
     },
   ];
 
   return (
-    <div className="mt-12 grid gap-8 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-5 md:grid-cols-3">
       {cards.map((card) => (
-        <DashboardCard
-          key={card.title}
-          {...card}
-        />
+        <DashboardCard key={card.title} {...card} />
       ))}
     </div>
   );

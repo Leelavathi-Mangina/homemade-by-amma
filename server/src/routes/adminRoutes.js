@@ -27,7 +27,18 @@ const {
   refreshRefundStatus,
 } = require("../controllers/refundController");
 
+const { getDashboardStats } = require(
+  "../controllers/dashboardController"
+);
+
 const router = express.Router();
+
+router.get(
+  "/dashboard/stats",
+  protect,
+  adminOnly,
+  getDashboardStats
+);
 
 router.post(
   "/orders/:orderId/cancel-and-refund",

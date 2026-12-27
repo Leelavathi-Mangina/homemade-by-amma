@@ -41,6 +41,15 @@ export default function NavbarActions() {
             Hi, {user.name.split(" ")[0]}
           </span>
 
+          {user.role === "admin" && (
+            <Link
+              href="/admin"
+              className="font-semibold text-amber-800 hover:underline"
+            >
+              Dashboard
+            </Link>
+          )}
+
           <Link href="/profile">
             <Button>Profile</Button>
           </Link>
@@ -63,3 +72,4 @@ export default function NavbarActions() {
     </div>
   );
 }
+

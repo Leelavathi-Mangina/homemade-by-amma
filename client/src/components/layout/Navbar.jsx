@@ -25,7 +25,7 @@ export default function Navbar() {
 
         <MobileMenuButton onClick={() => setIsOpen((prev) => !prev)} />
       </nav>
-      {isOpen && <MobileMenu />}
+      {isOpen && <MobileMenu onClose={() => setIsOpen(false)} />}
     </header>
   );
 }

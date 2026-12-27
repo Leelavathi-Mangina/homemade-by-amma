@@ -1,20 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-
 import Button from "../ui/Button";
 import { useAuth } from "../../context/AuthContext";
 
 export default function ProfileActions() {
   const router = useRouter();
-
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   async function handleLogout() {
     await logout();
-
     router.push("/");
   }
+
+  const actions = user?.role === "admin"
+    ? [
+        ["Admin Dashboard", "/admin"],
+        ["Manage Orders", "/admin/orders"],
+        ["Manage Products", "/admin/products"],
+        ["Manage Categories", "/admin/categories"],
+      ]
+    : [
+        ["My Orders", "/orders"],
+        ["My Cart", "/cart"],
+      ];
 
   return (
     <div className="rounded-3xl bg-white p-8 shadow-md">
@@ -23,20 +32,16 @@ export default function ProfileActions() {
       </h2>
 
       <div className="space-y-4">
-        <Button
-          className="w-full"
-          onClick={() => router.push("/orders")}
-        >
-          My Orders
-        </Button>
-
-        <Button
-          variant="secondary"
-          className="w-full"
-          onClick={() => router.push("/cart")}
-        >
-          My Cart
-        </Button>
+        {actions.map(([label, href], index) => (
+          <Button
+            key={href}
+            variant={index === 0 ? "primary" : "secondary"}
+            className="w-full"
+            onClick={() => router.push(href)}
+          >
+            {label}
+          </Button>
+        ))}
 
         <Button
           variant="secondary"
