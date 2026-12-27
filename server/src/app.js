@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const categoryRoutes = require("./routes/categoryRoutes");
@@ -63,9 +63,10 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 
 app.use("/api/payments", paymentRoutes);
+app.use("/api/business-settings", require("./routes/businessSettingsRoutes"));
+app.use("/api/enquiries", require("./routes/enquiryRoutes"));
 
 app.use(notFound);
 app.use(errorHandler);
 
 module.exports = app;
-

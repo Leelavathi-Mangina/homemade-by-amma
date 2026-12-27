@@ -21,6 +21,8 @@ export default function MobileMenu({ onClose }) {
         { href: "/admin/orders", label: "Manage Orders" },
         { href: "/admin/products", label: "Manage Products" },
         { href: "/admin/categories", label: "Manage Categories" },
+        { href: "/admin/enquiries", label: "Customer Enquiries" },
+        { href: "/admin/settings", label: "Business Settings" },
         { href: "/profile", label: "My Profile" },
       ]
     : user

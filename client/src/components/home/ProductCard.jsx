@@ -15,12 +15,12 @@ export default function ProductCard({
       className="group block overflow-hidden rounded-3xl border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-2 hover:border-amber-300 hover:shadow-xl"
     >
       {/* Product Image */}
-      <div className="h-56 overflow-hidden bg-gradient-to-br from-orange-50 to-amber-100">
+      <div className="aspect-[4/3] overflow-hidden bg-gradient-to-br from-orange-50 to-amber-100">
         {image?.startsWith("http") ? (
           <img
             src={image}
             alt={name}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-contain"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-7xl">

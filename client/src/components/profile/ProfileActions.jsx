@@ -19,6 +19,8 @@ export default function ProfileActions() {
         ["Manage Orders", "/admin/orders"],
         ["Manage Products", "/admin/products"],
         ["Manage Categories", "/admin/categories"],
+        ["Customer Enquiries", "/admin/enquiries"],
+        ["Business Settings", "/admin/settings"],
       ]
     : [
         ["My Orders", "/orders"],
