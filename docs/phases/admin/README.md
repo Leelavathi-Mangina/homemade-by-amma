@@ -27,6 +27,7 @@ The administration system is designed to allow non-technical business owners to 
 | 6 | [Admin Product Configuration and Availability](6.%20admin-product-configuration-and-availability.md) |
 | 7 | [Admin Large-order Handling](7.%20admin-large-order-handling.md) |
 | 8 | [Payment and Refund Management](../phase-7-payment-and-refund-management.md) |
+| 9 | [Admin Dashboard and Navigation](../phase-8-admin-dashboard-and-navigation.md) |
 
 ## Documentation Structure
 
