@@ -276,16 +276,74 @@ const getOrderById = asyncHandler(async (req, res) => {
   );
 });
 
-const getAllOrders = asyncHandler(async (req, res) => {
-  const orders = await Order.find()
-    .populate("user", "name email phone -_id")
-    .select("-_id -__v -items._id -items.product -updatedAt")
-    .sort({ createdAt: -1 });
+const OrderCustomer = require("../models/User");
 
-  res
-    .status(200)
-    .json(new ApiResponse(true, "Orders fetched successfully", orders));
+const {
+  parseAdminOrderQuery,
+  makeSearchRegex,
+  buildAdminOrderFilter,
+} = require("../utils/adminOrderQuery");
+
+const getAllOrders = asyncHandler(async (req, res) => {
+  const validation = parseAdminOrderQuery(req.query);
+
+  if (validation.error) {
+    return res
+      .status(400)
+      .json(new ApiResponse(false, validation.error));
+  }
+
+  const options = validation.value;
+
+  let customerIds = [];
+
+  if (options.search) {
+    const regex = makeSearchRegex(options.search);
+
+    customerIds = await OrderCustomer.distinct("_id", {
+      $or: [
+        { name: regex },
+        { phone: regex },
+      ],
+    });
+  }
+
+  const filter = buildAdminOrderFilter(options, customerIds);
+
+  const total = await Order.countDocuments(filter);
+
+  const pages = Math.max(
+    1,
+    Math.ceil(total / options.limit)
+  );
+
+  const page = Math.min(options.page, pages);
+
+  const direction = options.sort === "oldest" ? 1 : -1;
+
+  const orders = await Order.find(filter)
+    .select(
+      "orderId user items.isLargeOrder totalAmount deliveryAddress.fullName phone status paymentStatus preferredDeliveryDate createdAt -_id"
+    )
+    .populate("user", "name phone -_id")
+    .sort({ createdAt: direction, _id: direction })
+    .skip((page - 1) * options.limit)
+    .limit(options.limit)
+    .lean();
+
+  res.set("Cache-Control", "no-store");
+
+  res.status(200).json(
+    new ApiResponse(true, "Orders fetched successfully", {
+      items: orders,
+      total,
+      page,
+      limit: options.limit,
+      pages,
+    })
+  );
 });
+
 
 const getSingleOrder = asyncHandler(async (req, res) => {
   const order = await Order.findOne({
@@ -454,4 +512,3 @@ module.exports = {
   updateOrderStatus,
   updatePaymentStatus,
 };
-

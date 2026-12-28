@@ -26,9 +26,9 @@ export default function AdminOrderCard({ order }) {
             </span>
           )}
 
-          <p className="text-gray-600">Customer: {order.user.name}</p>
+          <p className="text-gray-600">Customer: {order.user?.name || order.deliveryAddress?.fullName || "Unavailable"}</p>
 
-          <p className="text-gray-600">Phone: {order.user.phone}</p>
+          <p className="text-gray-600">Phone: {order.user?.phone || order.phone || "Unavailable"}</p>
 
           <p className="text-gray-500">Ordered on {orderDate}</p>
 

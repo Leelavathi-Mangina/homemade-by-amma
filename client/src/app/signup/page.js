@@ -103,10 +103,15 @@ export default function SignupPage() {
 
           <div>
             <label className="mb-2 block font-medium">Password</label>
+            <p className="mb-2 text-sm text-gray-600">
+              Use at least 15 characters.
+            </p>
 
             <input
               type="password"
               name="password"
+              minLength={15}
+              autoComplete="new-password"
               required
               value={formData.password}
               onChange={handleChange}
@@ -120,6 +125,8 @@ export default function SignupPage() {
             <input
               type="password"
               name="confirmPassword"
+              minLength={15}
+              autoComplete="new-password"
               required
               value={formData.confirmPassword}
               onChange={handleChange}

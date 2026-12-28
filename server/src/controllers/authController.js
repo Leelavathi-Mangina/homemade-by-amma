@@ -4,151 +4,123 @@ const User = require("../models/User");
 const ApiResponse = require("../utils/ApiResponse");
 const asyncHandler = require("../utils/asyncHandler");
 const generateToken = require("../utils/generateToken");
+const authCookieOptions = require("../utils/authCookieOptions");
+const validateAuthInput = require("../utils/validateAuthInput");
 
-const registerUser = asyncHandler(
-  async (req, res) => {
-    const {
-      name,
-      email,
-      phone,
-      password,
-    } = req.body;
+const dummyHash = bcrypt.hashSync("unused-dummy-value", 12);
 
-    if (
-      !name ||
-      !email ||
-      !phone ||
-      !password
-    ) {
-      return res.status(400).json(
-        new ApiResponse(
-          false,
-          "All fields are required"
-        )
-      );
-    }
+function setSessionCookie(res, user) {
+  const token = generateToken(user._id);
 
-    const existingUser =
-      await User.findOne({ email });
+  res.cookie("token", token, {
+    ...authCookieOptions(),
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
 
-    if (existingUser) {
-      return res.status(409).json(
-        new ApiResponse(
-          false,
-          "User already exists"
-        )
-      );
-    }
+function publicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+}
 
-    const hashedPassword =
-      await bcrypt.hash(password, 10);
+const registerUser = asyncHandler(async (req, res) => {
+  const validation = validateAuthInput(req.body, true);
 
-    const user = await User.create({
+  if (validation.error) {
+    return res.status(400).json(
+      new ApiResponse(false, validation.error)
+    );
+  }
+
+  const { name, email, phone, password } = validation.value;
+
+  const existingUser = await User.exists({ email });
+
+  if (existingUser) {
+    return res.status(409).json(
+      new ApiResponse(false, "User already exists")
+    );
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 12);
+
+  let user;
+
+  try {
+    user = await User.create({
       name,
       email,
       phone,
       password: hashedPassword,
+      role: "customer",
     });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json(
+        new ApiResponse(false, "User already exists")
+      );
+    }
 
-    const token =
-      generateToken(user._id);
+    throw error;
+  }
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      maxAge:
-        7 * 24 * 60 * 60 * 1000,
-    });
+  setSessionCookie(res, user);
 
-    res.status(201).json(
-      new ApiResponse(
-        true,
-        "User registered successfully",
-        {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        }
-      )
+  res.status(201).json(
+    new ApiResponse(
+      true,
+      "User registered successfully",
+      publicUser(user)
+    )
+  );
+});
+
+const loginUser = asyncHandler(async (req, res) => {
+  const validation = validateAuthInput(req.body);
+
+  if (validation.error) {
+    return res.status(400).json(
+      new ApiResponse(false, validation.error)
     );
   }
-);
 
+  const { email, password } = validation.value;
 
-const loginUser = asyncHandler(
-  async (req, res) => {
-    const { email, password } = req.body;
+  const user = await User.findOne({ email });
 
-    if (!email || !password) {
-      return res.status(400).json(
-        new ApiResponse(
-          false,
-          "Email and password are required"
-        )
-      );
-    }
+  const matches = await bcrypt.compare(
+    password,
+    user?.password || dummyHash
+  );
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(401).json(
-        new ApiResponse(
-          false,
-          "Invalid credentials"
-        )
-      );
-    }
-
-    const isPasswordMatch =
-      await bcrypt.compare(
-        password,
-        user.password
-      );
-
-    if (!isPasswordMatch) {
-      return res.status(401).json(
-        new ApiResponse(
-          false,
-          "Invalid credentials"
-        )
-      );
-    }
-
-    const token =
-      generateToken(user._id);
-
-    res.cookie("token", token, {
-      httpOnly: true,
-      maxAge:
-        7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.status(200).json(
-      new ApiResponse(
-        true,
-        "Login successful",
-        {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        }
-      )
+  if (!user || !matches) {
+    return res.status(401).json(
+      new ApiResponse(false, "Invalid credentials")
     );
   }
-);
 
-const logoutUser = (req, res) => {
-  res.clearCookie("token");
+  setSessionCookie(res, user);
 
   res.status(200).json(
     new ApiResponse(
       true,
-      "Logout successful"
+      "Login successful",
+      publicUser(user)
     )
   );
-};
+});
 
+const logoutUser = (req, res) => {
+  res.clearCookie("token", authCookieOptions());
+
+  res.status(200).json(
+    new ApiResponse(true, "Logout successful")
+  );
+};
 
 module.exports = {
   registerUser,

@@ -8,7 +8,9 @@ import ProductToolbar from "../../components/products/ProductToolbar";
 import ProductGrid from "../../components/products/ProductGrid";
 import { HOME_CATEGORIES } from "../../constants/categories";
 
-export default function ProductsPage() {
+import { Suspense as ProductsPageSuspense } from "react";
+
+function ProductsPage() {
   const searchParams = useSearchParams();
 
   const categoryFromUrl = searchParams.get("category");
@@ -45,5 +47,21 @@ export default function ProductsPage() {
         onClearSearch={() => setSearch("")}
       />
     </>
+  );
+}
+
+export default function ProductsPageWithSuspense(props) {
+  return (
+    <ProductsPageSuspense
+      fallback={
+        <section className="py-20 text-center">
+          <p className="font-medium text-gray-600">
+            Loading products...
+          </p>
+        </section>
+      }
+    >
+      <ProductsPage {...props} />
+    </ProductsPageSuspense>
   );
 }

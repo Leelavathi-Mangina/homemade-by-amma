@@ -1,4 +1,4 @@
-﻿const fs = require("fs");
+const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
@@ -10,7 +10,22 @@ async function main() {
   let stage = "Configuration";
 
   try {
-    const envPath = path.join(__dirname, "..", ".env");
+    const profile = process.argv[2] || "local";
+
+    if (!["local", "demo"].includes(profile)) {
+      throw new Error("Invalid environment");
+    }
+
+    const expectedDatabase =
+      profile === "demo"
+        ? "homemade_by_amma_demo"
+        : "homemade_by_amma";
+
+    const envPath = path.join(
+      __dirname,
+      "..",
+      profile === "demo" ? ".env.demo" : ".env"
+    );
 
     const config = dotenv.parse(
       fs.readFileSync(envPath, "utf8")
@@ -83,13 +98,42 @@ async function main() {
       serverSelectionTimeoutMS: 10000,
     });
 
-    if (mongoose.connection.name !== "homemade_by_amma") {
+    if (mongoose.connection.name !== expectedDatabase) {
       console.error("Unexpected database. No account created.");
       process.exitCode = 1;
       return;
     }
 
     console.log("Correct database verified: PASS");
+
+    if (profile === "demo") {
+      let denied = false;
+
+      try {
+        await mongoose.connection
+          .getClient()
+          .db("homemade_by_amma")
+          .collection("orders")
+          .findOne({ _id: null }, { projection: { _id: 1 } });
+      } catch (error) {
+        if (
+          (error?.code === 13 || (error?.code === 8000 && error?.codeName === "AtlasError" && /not authorized on homemade_by_amma\s|not allowed to do action \[find\] on \[homemade_by_amma\.orders\]/i.test(String(error?.message || "")))) ||
+          error.codeName === "Unauthorized"
+        ) {
+          denied = true;
+        } else {
+          throw error;
+        }
+      }
+
+      if (!denied) {
+        console.error("Unexpected development database access.");
+        process.exitCode = 1;
+        return;
+      }
+
+      console.log("Development database access denied: PASS");
+    }
 
     stage = "Existing account verification";
 
