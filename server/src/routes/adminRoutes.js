@@ -17,7 +17,7 @@ const {
 
 const {
   createProduct,
-  getProducts,
+  getAdminProducts,
   updateProduct,
   updateProductAvailability,
 } = require("../controllers/productController");
@@ -105,7 +105,7 @@ router.patch(
 );
 
 router.patch(
-  "/products/:productId/availability",
+  "/products/:slug/availability",
   protect,
   adminOnly,
   updateProductAvailability
@@ -123,7 +123,7 @@ router.get(
   "/products",
   protect,
   adminOnly,
-  getProducts
+  getAdminProducts
 );
 
 module.exports = router;

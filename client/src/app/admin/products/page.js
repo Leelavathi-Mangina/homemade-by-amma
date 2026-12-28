@@ -119,12 +119,23 @@ export default function AdminProductsPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <div className="mx-auto max-w-7xl">
-        <div>
-          <h1 className="text-4xl font-bold text-gray-900">
-            Product Management
-          </h1>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900">
+              Product Management
+            </h1>
+            <p className="mt-3 text-gray-600">
+              Add, edit and manage homemade products.
+            </p>
+          </div>
 
-          <p className="mt-3 text-gray-600">Manage product availability.</p>
+          <button
+            type="button"
+            onClick={() => router.push("/admin/products/new")}
+            className="rounded-xl bg-amber-800 px-5 py-3 font-semibold text-white transition hover:bg-amber-900"
+          >
+            Add Product
+          </button>
         </div>
 
         {products.length === 0 ? (

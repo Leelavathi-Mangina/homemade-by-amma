@@ -21,7 +21,7 @@ const {
 
 const router = express.Router();
 
-router.post("/", createProduct);
+router.post("/", protect, adminOnly, createProduct);
 
 router.get("/featured", getFeaturedProducts);
 
@@ -34,21 +34,21 @@ router.get("/", getProducts);
  * Example:
  * PATCH /api/products/002
  */
-router.patch("/:productId", updateProduct);
+router.patch("/:productId", protect, adminOnly, updateProduct);
 
 /*
  * Update featured status using slug.
  * Example:
  * PATCH /api/products/test-kaju-katli/featured
  */
-router.patch("/:slug/featured", updateFeaturedStatus);
+router.patch("/:slug/featured", protect, adminOnly, updateFeaturedStatus);
 
 /*
  * Update availability using slug.
  * Example:
  * PATCH /api/products/test-kaju-katli/availability
  */
-router.patch("/:slug/availability", updateProductAvailability);
+router.patch("/:slug/availability", protect, adminOnly, updateProductAvailability);
 
 router.post(
   "/:productId/images",

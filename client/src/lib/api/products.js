@@ -139,28 +139,45 @@ export async function updateProduct(productId, productData) {
   return result.data;
 }
 
-export async function uploadProductImage(productId, file) {
+async function sendProductImage(productId, file, publicId) {
+  if (!file || file.size > 4 * 1024 * 1024) {
+    throw new Error("Choose an image no larger than 4 MB");
+  }
+
   const formData = new FormData();
 
+  formData.append("productId", productId);
   formData.append("image", file);
 
-  const response = await fetch(
-    `${API_BASE_URL}/products/${productId}/images`,
-    {
-      method: "POST",
-      credentials: "include",
-      body: formData,
-    }
-  );
+  if (publicId) {
+    formData.append("publicId", publicId);
+  }
 
-  const result = await response.json();
+  const response = await fetch("/api/product-image-upload", {
+    method: publicId ? "PATCH" : "POST",
+    credentials: "include",
+    body: formData,
+  });
 
-  if (!response.ok) {
-    throw new Error(result.message);
+  const result = await response.json().catch(() => null);
+
+  if (!result) {
+    throw new Error(
+      "Image upload failed. Refresh the product before retrying."
+    );
+  }
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Image upload failed");
   }
 
   return result.data;
 }
+
+export async function uploadProductImage(productId, file) {
+  return sendProductImage(productId, file);
+}
+
 
 export async function deleteProductImage(
   productId,
@@ -189,33 +206,10 @@ export async function deleteProductImage(
   return result.data;
 }
 
-export async function replaceProductImage(
-  productId,
-  publicId,
-  file
-) {
-  const formData = new FormData();
-
-  formData.append("publicId", publicId);
-  formData.append("image", file);
-
-  const response = await fetch(
-    `${API_BASE_URL}/products/${productId}/images`,
-    {
-      method: "PATCH",
-      credentials: "include",
-      body: formData,
-    }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.message);
-  }
-
-  return result.data;
+export async function replaceProductImage(productId, publicId, file) {
+  return sendProductImage(productId, file, publicId);
 }
+
 
 export async function getAdminProducts() {
   const response = await fetch(
@@ -230,6 +224,25 @@ export async function getAdminProducts() {
 
   if (!response.ok) {
     throw new Error(result.message);
+  }
+
+  return result.data;
+}
+
+export async function createProduct(productData) {
+  const response = await fetch(`${API_BASE_URL}/admin/products`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(productData),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to create product");
   }
 
   return result.data;

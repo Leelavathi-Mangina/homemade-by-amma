@@ -5,61 +5,59 @@ const asyncHandler = require("../utils/asyncHandler");
 
 const { uploadImage, deleteImage } = require("../services/cloudinaryService");
 
+const validateProductCreation = require("../utils/validateProductCreation");
+
 const createProduct = asyncHandler(async (req, res) => {
-  const {
-    productId,
-    name,
-    slug,
-    category,
-    shortDescription,
-    description,
-    shelfLife,
-    price,
-  } = req.body;
+  let data;
 
-  if (
-    !productId ||
-    !name ||
-    !slug ||
-    !category ||
-    !shortDescription ||
-    !description ||
-    !shelfLife ||
-    !price
-  ) {
-    return res
-      .status(400)
-      .json(new ApiResponse(false, "All required fields must be provided"));
+  try {
+    data = validateProductCreation(req.body);
+  } catch (error) {
+    return res.status(400).json(
+      new ApiResponse(false, error.message)
+    );
   }
 
-  const categoryExists = await Category.findById(category);
+  const category = await Category.findOne({
+    _id: data.category,
+    isActive: true,
+  });
 
-  if (!categoryExists) {
-    return res.status(404).json(new ApiResponse(false, "Category not found"));
+  if (!category) {
+    return res.status(404).json(
+      new ApiResponse(false, "Active category not found")
+    );
   }
 
-  const existingProductId = await Product.findOne({ productId });
-
-  if (existingProductId) {
-    return res
-      .status(409)
-      .json(new ApiResponse(false, "Product ID already exists"));
+  if (await Product.findOne({ productId: data.productId })) {
+    return res.status(409).json(
+      new ApiResponse(false, "Product ID already exists")
+    );
   }
 
-  const existingSlug = await Product.findOne({ slug });
-
-  if (existingSlug) {
-    return res
-      .status(409)
-      .json(new ApiResponse(false, "Product slug already exists"));
+  if (await Product.findOne({ slug: data.slug })) {
+    return res.status(409).json(
+      new ApiResponse(false, "Product slug already exists")
+    );
   }
 
-  const product = await Product.create(req.body);
+  try {
+    const product = await Product.create(data);
 
-  res
-    .status(201)
-    .json(new ApiResponse(true, "Product created successfully", product));
+    return res.status(201).json(
+      new ApiResponse(true, "Product created successfully", product)
+    );
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json(
+        new ApiResponse(false, "Product ID or slug already exists")
+      );
+    }
+
+    throw error;
+  }
 });
+
 
 const updateProduct = asyncHandler(async (req, res) => {
   const { productId } = req.params;
@@ -80,7 +78,6 @@ const updateProduct = asyncHandler(async (req, res) => {
     quantityStep,
     estimatedDeliveryDays,
     largeOrderThreshold,
-    images,
     isAvailable,
     customizable,
     featured,
@@ -173,7 +170,6 @@ const updateProduct = asyncHandler(async (req, res) => {
     estimatedDeliveryDays ?? product.estimatedDeliveryDays;
     product.largeOrderThreshold =
   largeOrderThreshold ?? product.largeOrderThreshold;
-  product.images = images ?? product.images;
   product.isAvailable = isAvailable ?? product.isAvailable;
   product.customizable = customizable ?? product.customizable;
   product.featured = featured ?? product.featured;
