@@ -45,6 +45,23 @@ const handleRazorpayWebhook = asyncHandler(async (req, res) => {
     return res.sendStatus(400);
   }
 
+  const monitoredEvents = [
+    "payment.captured",
+    "order.paid",
+    "refund.created",
+    "refund.processed",
+    "refund.failed",
+  ];
+
+  if (monitoredEvents.includes(event.event)) {
+    res.once("finish", () => {
+      console.info("[razorpay-webhook]", JSON.stringify({
+        event: event.event,
+        status: res.statusCode,
+      }));
+    });
+  }
+
   if (["refund.created", "refund.processed", "refund.failed"].includes(event.event)) {
     const status = await handleRefundEvent(
       event.payload?.refund?.entity
@@ -154,7 +171,7 @@ const handleRazorpayWebhook = asyncHandler(async (req, res) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       writeConcern: { w: "majority" },
     }

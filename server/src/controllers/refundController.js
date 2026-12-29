@@ -19,12 +19,24 @@ const {
 } = require("../utils/refundPolicy");
 
 const writeOptions = {
-  new: true,
+  returnDocument: "after",
   runValidators: true,
   writeConcern: { w: "majority" },
 };
 
+function safeLogToken(value) {
+  return typeof value === "string" &&
+    /^[a-zA-Z0-9_]{1,80}$/.test(value)
+    ? value : "unknown";
+}
+
 async function gateway(path, options = {}) {
+  const action =
+    options.method === "POST" ? "create_refund" :
+    path.startsWith("/orders/") ? "fetch_order" :
+    path.includes("/refunds/") ? "fetch_refund" :
+    path.includes("/refunds?") ? "list_refunds" :
+    "fetch_payment";
   const keyId = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -48,9 +60,24 @@ async function gateway(path, options = {}) {
       },
       signal: AbortSignal.timeout(15000),
     }
-  );
+  ).catch((error) => {
+    console.warn("[refund-gateway]", JSON.stringify({
+      action,
+      outcome: "transport_error",
+      type: safeLogToken(error.name),
+      code: safeLogToken(error.cause?.code)
+    }));
+    throw error;
+  });
 
   if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    console.warn("[refund-gateway]", JSON.stringify({
+      action,
+      status: response.status,
+      code: safeLogToken(body?.error?.code),
+      reason: safeLogToken(body?.error?.reason)
+    }));
     throw new Error(`Gateway request failed: ${response.status}`);
   }
 
