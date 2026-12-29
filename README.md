@@ -310,3 +310,15 @@ homemade-by-amma/
 **Mangina Leelavathi Satya Krishna Priya**
 
 Built with ❤️ for my mother's homemade food business.
+
+## Portfolio Demo Verification
+
+**Status:** Feature-frozen portfolio demonstration (v1.0.0-demo).
+
+- [Live demo](https://homemade-by-amma-demo.vercel.app/)
+- [Backend health](https://homemade-by-amma-demo-api.onrender.com/api/health)
+- [Final verification report and known limitations](docs/portfolio-demo-verification.md)
+- [Deployment guide](docs/deployment-guide.md)
+
+This demo uses fictional customer information and test payments only.
+It does not accept or fulfil real business orders.
