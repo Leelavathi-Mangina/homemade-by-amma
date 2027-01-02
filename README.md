@@ -1,324 +1,141 @@
 # Homemade by Amma
 
-A production-ready homemade bulk food ordering platform built for my mother's business.
-
-## Project Vision
-
-Homemade by Amma helps customers place bulk orders for freshly prepared homemade food items for:
-
-* Weddings
-* Housewarming ceremonies
-* Birthdays
-* Festivals
-* Religious functions
-* Family celebrations
-
-Products are prepared only after order confirmation to ensure freshness and quality.
-
----
-
-# Categories
-
-* Sweets
-* Pickles
-* Spicy & Crunchy Snacks
-* Fresh Homemade Flours
-* Festival Specials
-
----
-
-# Tech Stack
-
-## Frontend
-
-* Next.js
-* Tailwind CSS
-
-## Backend
-
-* Node.js
-* Express.js
-
-## Database
-
-* MongoDB Atlas
-* Mongoose
-
-## Authentication
-
-* JWT
-* HTTP-Only Cookies
-* bcrypt Password Hashing
-
-## Payments
-
-* Razorpay
-
-## Image Storage (Upcoming)
-
-* Cloudinary
-
----
-
-# Features Completed
-
-## Phase 1 – Project Setup
-
-* Full-stack project structure
-* Frontend setup
-* Backend setup
-* GitHub repository setup
-
----
-
-## Phase 2 – Database & Categories
-
-* MongoDB Atlas integration
-* Category schema
-* Category CRUD APIs
-
----
-
-## Phase 3 – Product Module
-
-* Product schema
-* Product CRUD APIs
-* Category–Product relationship
-* Mongoose Populate
-
----
-
-## Phase 4 – Product Validation
-
-* Required field validation
-* Duplicate Product ID validation
-* Duplicate slug validation
-* Category existence validation
-
----
-
-## Phase 5 – Authentication & Authorization
-
-### Authentication
-
-* User Registration
-* User Login
-* Password hashing with bcrypt
-* JWT Authentication
-* HTTP-Only Cookie Authentication
-
-### Protected Routes
-
-* Authentication middleware
-* Protected Profile API
-
-### Authorization
-
-* Role-based Access Control
-* Admin-only middleware
-* Protected Admin APIs
-
----
-
-## Phase 6 – Shopping Cart Module
-
-### Cart Management
-
-* Cart schema
-* Add product to cart
-* View cart
-* Update quantity
-* Remove cart item
-* Clear cart
-
-### Cart Features
-
-* User-specific carts
-* Product population
-* Automatic 7-day cart expiry
-* JWT-protected APIs
-* Persistent cart storage
-
----
-
-## Phase 7 – Order Management
-
-### Customer Features
-
-* Place Order
-* Get My Orders
-* Get Single Order Details
-
-### Admin Features
-
-* Get All Orders
-* Get Single Order Details
-* Update Order Status
-* Update Payment Status
-
-### Business Logic
-
-* Auto-generated Order IDs
-* Order Status workflow validation
-* Payment Status workflow validation
-* Delivery Address support
-* Preferred Delivery Date
-* Order Notes
-* User population
-* Order history
-* Secure admin-only endpoints
-
----
-
-## Phase 8 – Payment Integration
-
-### Razorpay Integration
-
-* Razorpay Account Setup
-* Test Mode Integration
-* Secure Environment Variable Configuration
-
-### Payment APIs
-
-* Create Razorpay Order API
-* Verify Razorpay Payment API
-
-### Payment Security
-
-* HMAC SHA-256 Signature Verification
-* Secure Payment Verification Flow
-* JWT-Protected Payment Endpoints
-
-### Business Logic
-
-* Razorpay Order Creation
-* Duplicate Razorpay Order Prevention
-* Expiry-Based Razorpay Order Regeneration
-* Configurable Razorpay Order Expiry Time
-* Payment Status Update
-* Razorpay Order ID Storage
-* Razorpay Payment ID Storage
-* Razorpay Signature Storage
-
-### Production Improvements
-
-* Centralized Payment Configuration
-* Reusable Razorpay Orders (within expiry window)
-* Automatic Razorpay Order Regeneration (after expiry)
-* Production-ready payment workflow
-
----
-
-## Architecture Improvements
-
-### Shared Constants
-
-* Roles
-* Order Status
-* Payment Status
-* Payment Configuration
-* API Messages
-
-### Utility Helpers
-
-* Order ID Generator
-* Order Status Transition Validator
-* Payment Status Transition Validator
-
-### Backend Improvements
-
-* Centralized constants
-* Cleaner controller logic
-* Scalable folder structure
-* Consistent API responses
-* Secure payment architecture
-
----
-
-# Project Structure
+A full-stack e-commerce application developed for my mother's homemade food business, designed to simplify bulk food ordering for family celebrations, festivals and special occasions.
+
+**Live Demo:** [homemade-by-amma-demo.vercel.app](https://homemade-by-amma-demo.vercel.app/)
+
+## Problem Statement
+
+Traditional homemade food businesses often manage orders, quantities, delivery dates and payments manually.
+
+Homemade by Amma provides a digital platform for managing these operations while supporting freshly prepared food based on customer orders.
+
+## Key Features
+
+### Customer
+- Browse products and categories.
+- Register and log in securely.
+- Manage a persistent shopping cart.
+- Select quantities and preferred delivery dates.
+- Submit large orders for approval.
+- Place orders and view order history.
+- Complete Razorpay test payments.
+
+### Administration
+- Manage products, categories and availability.
+- Configure product quantities and ordering rules.
+- Manage product images using Cloudinary.
+- Review large-order requests.
+- Manage orders, payment statuses and refunds.
+
+### Security and Reliability
+- JWT authentication and role-based access control.
+- HTTP-only cookies and password hashing.
+- Server-side validation and price calculation.
+- Razorpay signature verification and webhook handling.
+- Atomic database updates and refund idempotency.
+- Centralized error handling and rate limiting.
+- Separate demo and development environments.
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js, React.js, Tailwind CSS |
+| Backend | Node.js, Express.js |
+| Database | MongoDB Atlas, Mongoose |
+| Authentication | JWT, HTTP-only cookies, bcrypt |
+| Payments | Razorpay (Test Mode) |
+| Image Storage | Cloudinary |
+| Deployment | Vercel, Render |
+
+## Architecture
+
+The application separates the frontend, backend and database into independent layers.
+
+```text
+Next.js Frontend
+        |
+   REST APIs
+        |
+Node.js / Express.js
+        |
+     MongoDB
+```
+
+The backend handles authentication, business rules, payment verification and database operations. Razorpay and Cloudinary provide payment and image storage integrations.
+
+## Project Structure
 
 ```text
 homemade-by-amma/
-│
-├── client/
-│
-├── server/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── constants/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── utils/
-│   │   └── ...
-│
-├── docs/
-│
+├── client/     # Next.js frontend
+├── server/     # Express.js backend
+├── docs/       # Technical documentation
 └── README.md
 ```
 
----
+## Local Development
 
-# Current Database Collections
+### Prerequisites
 
-* users
-* categories
-* products
-* carts
-* orders
+- Node.js and npm
+- MongoDB database
+- Razorpay test account
+- Cloudinary account
 
----
+Clone the repository:
 
-# Upcoming Features
+```bash
+git clone https://github.com/Leelavathi-Mangina/homemade-by-amma.git
+cd homemade-by-amma
+```
 
-## Phase 9 – Admin Dashboard
+Install dependencies:
 
-* Dashboard UI
-* Order Management UI
-* Product Management UI
-* Category Management UI
+```bash
+npm --prefix client install
+npm --prefix server install
+```
 
----
+Configure the required environment variables using the [Deployment Guide](docs/deployment-guide.md) as a reference.
 
-## Phase 10 – Deployment
+Never commit actual credentials or environment secrets.
 
-* Backend Deployment
-* Frontend Deployment
-* Production Configuration
+Start the backend:
 
----
+```bash
+npm --prefix server run dev
+```
 
-# Future Enhancements
+Start the frontend in a separate terminal:
 
-* Cloudinary Image Upload
-* Customer Address Management
-* Delivery Management
-* Order Tracking
-* WhatsApp Notifications
-* Email Notifications
-* Customer Reviews & Ratings
-* Coupons & Discounts
-* Inventory Management
-* Analytics Dashboard
-* SEO Optimization
+```bash
+npm --prefix client run dev
+```
 
----
+## Testing and Verification
 
-# Author
+The application includes automated tests and portfolio demo verification covering key business rules, payment workflows and application reliability.
 
-**Mangina Leelavathi Satya Krishna Priya**
+See the [Portfolio Demo Verification Report](docs/portfolio-demo-verification.md) for verified results and known limitations.
 
-Built with ❤️ for my mother's homemade food business.
+## Documentation
 
-## Portfolio Demo Verification
+- [System Architecture](docs/architecture.md)
+- [Frontend Architecture](docs/frontend-architecture.md)
+- [API Documentation](docs/api-docs.md)
+- [Deployment Guide](docs/deployment-guide.md)
+- [Portfolio Demo Verification](docs/portfolio-demo-verification.md)
 
-**Status:** Feature-frozen portfolio demonstration (v1.0.0-demo).
+## Project Status
 
-- [Live demo](https://homemade-by-amma-demo.vercel.app/)
-- [Backend health](https://homemade-by-amma-demo-api.onrender.com/api/health)
-- [Final verification report and known limitations](docs/portfolio-demo-verification.md)
-- [Deployment guide](docs/deployment-guide.md)
+Feature-frozen portfolio demonstration (v1.0.0-demo).
 
-This demo uses fictional customer information and test payments only.
-It does not accept or fulfil real business orders.
+The deployed application uses fictional customer information and Razorpay test payments. It does not accept or fulfil real commercial orders.
+
+## Author
+
+Mangina Leelavathi Satya Krishna Priya
+
+Developed for my mother's homemade food business.
